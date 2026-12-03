@@ -39,6 +39,30 @@ python scripts/prepare_shanghaitech.py
 
 A 用固定高斯 σ=4，B 用 σ=15，边长对齐 16 的倍数，密度图存 CSV。
 
+## 木材端面：YOLO 框 → 点 → 密度图
+
+Roboflow「Wood Log Counting」等检测集下载的是 **YOLOv8 TXT 框**。密度计数用框中心当点，不要重新画框。
+
+```bash
+# 依赖与 prepare_shanghaitech.py 相同：numpy scipy pandas pillow
+python scripts/yolo_boxes_to_density.py ^
+  --src E:\bishe_light_data\wood-log-counting ^
+  --dst E:\bishe_light_data\ProcessedData\wood_log_counting
+```
+
+默认 `--sigma-mode box`：每个点的高斯 σ = 0.15 × 框的短边（像素），跟原木直径走。若要对齐 ShanghaiTech B，加 `--sigma-mode fixed --sigma 15`。
+
+输出与人群数据同一套目录，**不要提交 Git**：
+
+```
+ProcessedData/wood_log_counting/
+  train/img  train/den  train/points
+  val/...    test/...
+  manifest.json
+```
+
+`den/*.csv` 供 MobileCount 读取；`points/*.json` 保留中心点，方便核对。论文需保留 CC BY 4.0 署名。
+
 ## 环境与训练（AutoDL：PyTorch 2.0.1 + CUDA 11.8）
 
 ```bash
