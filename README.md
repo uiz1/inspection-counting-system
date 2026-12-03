@@ -17,6 +17,7 @@
 algorithms/          # 光照路由 / 预处理 / 计数算法
 backend/             # FastAPI 服务
 frontend/            # Vue 3 监控前端
+reproduction/        # MobileCount 基线复现（结果见 reproduction/results/）
 data/                # 上传与台账运行时数据
 scripts/             # 开发启动脚本
 docs/                # 设计说明
