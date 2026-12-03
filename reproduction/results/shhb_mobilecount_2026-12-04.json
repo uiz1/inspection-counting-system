@@ -1,0 +1,59 @@
+{
+  "schema": "lumi-inspect.reproduction.metrics.v1",
+  "title": "MobileCount ShanghaiTech Part B baseline",
+  "timezone": "Asia/Shanghai",
+  "paper": {
+    "citation": "Wang P, Gao C, Wang Y, Li H, Gao Y. MobileCount: An efficient encoder-decoder framework for real-time crowd counting. Neurocomputing, 2020, 407: 292-299.",
+    "net": "MobileCount",
+    "dataset": "ShanghaiTech Part B",
+    "test_mae": 9.0,
+    "test_mse": 15.4,
+    "note": "Official paper numbers on the ShanghaiTech Part B test split. MAE/MSE are count errors, not classification accuracy."
+  },
+  "protocol": {
+    "dataset": "SHHB",
+    "images": {"train_official": 400, "test_official": 316},
+    "val_split": "10% of official train, seed=3035, n_val=40",
+    "test_split": "official test, n=316, never used for model selection",
+    "net": "MobileCount",
+    "seed": 3035,
+    "lr": 1e-4,
+    "lr_decay": 0.995,
+    "max_epoch": 500,
+    "batch_size": 6,
+    "train_size": [576, 768],
+    "density_sigma": 15.0,
+    "log_para": 2550.0,
+    "pre_gcc": false,
+    "pytorch": "2.0.1+cu118",
+    "upsample": "F.interpolate bilinear align_corners=False",
+    "checkpoint_rule": "save state_dict only when val MAE or val MSE improves"
+  },
+  "run": {
+    "exp_name": "12-04_02-18_SHHB_MobileCount_0.0001",
+    "started_at": "2026-12-04T02:18:00+08:00",
+    "finished_at": "2026-12-04T03:39:12+08:00",
+    "best_epoch": 444,
+    "checkpoint_filename": "all_ep_444_mae_9.5_mse_17.0.pth",
+    "checkpoint_in_git": false,
+    "val": {
+      "n": 40,
+      "mae": 9.51,
+      "mse": 13.09,
+      "note": "Best validation scores during training. Not comparable to the paper test numbers."
+    },
+    "test": {
+      "n": 316,
+      "mae": 10.4545,
+      "mse": 16.9178,
+      "command": "python test-mae.py /path/to/all_ep_444_mae_9.5_mse_17.0.pth"
+    }
+  },
+  "comparison": {
+    "delta_mae_vs_paper": 1.4545,
+    "delta_mse_vs_paper": 1.5178,
+    "status": "completed",
+    "interpretation": "Same protocol family as the paper (held-out test). Gap of ~1.5 MAE is expected: no GCC pretrain, PyTorch 2.0 interpolate, and val is a 10% train split instead of the original repo's test-as-val leakage."
+  },
+  "not_run": ["SHHA", "MobileCountx1.25", "MobileCountx2", "wood end-face transfer"]
+}

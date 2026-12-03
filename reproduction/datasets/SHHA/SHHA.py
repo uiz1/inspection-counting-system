@@ -12,11 +12,14 @@ import pandas as pd
 from config import cfg
 
 class SHHA(data.Dataset):
-    def __init__(self, data_path, mode, main_transform=None, img_transform=None, gt_transform=None):
+    def __init__(self, data_path, mode, main_transform=None, img_transform=None, gt_transform=None, file_list=None):
         self.img_path = data_path + '/img'
         self.gt_path = data_path + '/den'
-        self.data_files = [filename for filename in os.listdir(self.img_path) \
-                           if os.path.isfile(os.path.join(self.img_path,filename))]
+        if file_list is None:
+            self.data_files = [filename for filename in os.listdir(self.img_path) \
+                               if os.path.isfile(os.path.join(self.img_path,filename))]
+        else:
+            self.data_files = list(file_list)
         self.num_samples = len(self.data_files) 
         self.main_transform=main_transform  
         self.img_transform = img_transform
