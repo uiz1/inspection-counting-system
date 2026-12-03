@@ -1,0 +1,20 @@
+# 数据与生成物（永不入库）
+ProcessedData/
+datasets_raw/
+logs/
+exp/
+__pycache__/
+*.pyc
+*.log
+*.npy
+*.csv
+*.zip
+*.mat
+*.jpg
+*.jpeg
+*.png
+*.pth
+*.pt
+*.onnx
+.venv/
+venv/

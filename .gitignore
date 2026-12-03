@@ -39,3 +39,16 @@ data/ledger/*
 # Logs
 *.log
 npm-debug.log*
+
+# MobileCount reproduction data (never commit)
+ProcessedData/
+datasets_raw/
+reproduction/logs/
+reproduction/exp/
+*.npy
+*.csv
+*.zip
+*.mat
+*.jpg
+*.jpeg
+*.png

@@ -1,0 +1,14 @@
+# AutoDL 镜像已带 torch 2.0.1 + CUDA 11.8。远程只需补下列库。
+# 训练主路径实际 import（train.py / trainer.py / datasets / models）
+easydict
+numpy
+scipy
+pandas
+pillow
+tensorboardX
+# 测试脚本额外用到
+matplotlib
+# README 常列但训练主路径未 import
+# opencv-python
+# tensorboard   # 本仓库用 tensorboardX，不是 tensorboard
+# torchvision   # 镜像一般已有；若缺再装，需与 torch 2.0.1/cu118 对齐
