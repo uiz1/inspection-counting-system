@@ -28,17 +28,20 @@ Example (Windows):
 
 Default sigma is 0.15 * min(box_w, box_h) in pixels (clamped 2..40), which
 follows log diameter. Use --sigma 15 for a fixed kernel like ShanghaiTech B.
+
+DIIF photos are 1536–4032 px. --max-side 1024 (default) keeps density CSVs
+trainable and avoids multi-GB outputs. Use --max-side 0 to keep native size.
 """
 from __future__ import annotations
 
 import argparse
 import json
+import math
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 from PIL import Image
-from scipy.ndimage import gaussian_filter
 
 IMAGE_EXTS = {".jpg", ".jpeg", ".png", ".bmp", ".webp"}
 SPLIT_ALIASES = {
@@ -100,6 +103,35 @@ def discover_splits(src: Path) -> list[tuple[str, Path, Path]]:
     return splits
 
 
+def fit_max_side(width: int, height: int, max_side: int) -> tuple[int, int]:
+    """Scale so the long side <= max_side, then snap both axes to multiples of 16."""
+    if max_side > 0 and max(width, height) > max_side:
+        scale = max_side / float(max(width, height))
+        width = max(1, int(round(width * scale)))
+        height = max(1, int(round(height * scale)))
+    dst_w = max(16, width // 16 * 16)
+    dst_h = max(16, height // 16 * 16)
+    return dst_w, dst_h
+
+
+def splat_gaussian(den: np.ndarray, x: float, y: float, sigma: float) -> None:
+    """Add a normalized 2D Gaussian around (x, y). Integral is ~1 if not clipped."""
+    if sigma <= 0:
+        return
+    h, w = den.shape
+    radius = int(math.ceil(3.0 * sigma))
+    x0 = max(0, int(math.floor(x - radius)))
+    x1 = min(w, int(math.ceil(x + radius)) + 1)
+    y0 = max(0, int(math.floor(y - radius)))
+    y1 = min(h, int(math.ceil(y + radius)) + 1)
+    if x0 >= x1 or y0 >= y1:
+        return
+    yy, xx = np.mgrid[y0:y1, x0:x1]
+    g = np.exp(-((xx - x) ** 2 + (yy - y) ** 2) / (2.0 * sigma * sigma))
+    g /= 2.0 * math.pi * sigma * sigma
+    den[y0:y1, x0:x1] += g.astype(np.float32, copy=False)
+
+
 def density_from_boxes(
     boxes: list[tuple[float, float, float, float]],
     h: int,
@@ -124,10 +156,8 @@ def density_from_boxes(
             sigma = float(np.clip(sigma_ratio * min(bw, bh), sigma_min, sigma_max))
         ix, iy = int(round(x)), int(round(y))
         if 0 <= ix < w and 0 <= iy < h:
-            blob = np.zeros((h, w), dtype=np.float32)
-            blob[iy, ix] = 1.0
-            den += gaussian_filter(blob, sigma=sigma, mode="constant")
-        meta.append({"x": x, "y": y, "box_w": bw, "box_h": bh, "sigma": sigma})
+            splat_gaussian(den, x, y, sigma)
+        meta.append({"x": float(x), "y": float(y), "box_w": float(bw), "box_h": float(bh), "sigma": float(sigma)})
     return den, meta
 
 
@@ -141,6 +171,7 @@ def process_split(
     sigma_ratio: float,
     sigma_min: float,
     sigma_max: float,
+    max_side: int,
 ) -> dict:
     out_img = dst_split / "img"
     out_den = dst_split / "den"
@@ -157,8 +188,9 @@ def process_split(
         if img.mode != "RGB":
             img = img.convert("RGB")
         wd, ht = img.size
-        dst_wd, dst_ht = max(16, wd // 16 * 16), max(16, ht // 16 * 16)
-        img = img.resize((dst_wd, dst_ht), Image.BILINEAR)
+        dst_wd, dst_ht = fit_max_side(wd, ht, max_side)
+        if (dst_wd, dst_ht) != (wd, ht):
+            img = img.resize((dst_wd, dst_ht), Image.BILINEAR)
 
         boxes = parse_yolo_label(label_path) if label_path else []
         if label_path is None:
@@ -177,7 +209,12 @@ def process_split(
 
         stem = img_path.stem
         img.save(out_img / f"{stem}.jpg", quality=95)
-        pd.DataFrame(den).to_csv(out_den / f"{stem}.csv", header=False, index=False)
+        pd.DataFrame(den).to_csv(
+            out_den / f"{stem}.csv",
+            header=False,
+            index=False,
+            float_format="%.6g",
+        )
         (out_pts / f"{stem}.json").write_text(
             json.dumps({"count": len(meta), "points": meta}, indent=2),
             encoding="utf-8",
@@ -215,6 +252,12 @@ def main() -> None:
     parser.add_argument("--sigma-ratio", type=float, default=0.15, help="sigma = ratio * min(box_w, box_h)")
     parser.add_argument("--sigma-min", type=float, default=2.0)
     parser.add_argument("--sigma-max", type=float, default=40.0)
+    parser.add_argument(
+        "--max-side",
+        type=int,
+        default=1024,
+        help="resize so max(H,W) <= this, then snap to multiples of 16; 0 keeps native size",
+    )
     args = parser.parse_args()
 
     src = args.src.expanduser().resolve()
@@ -241,13 +284,16 @@ def main() -> None:
             sigma_ratio=args.sigma_ratio,
             sigma_min=args.sigma_min,
             sigma_max=args.sigma_max,
+            max_side=args.max_side,
         )
 
     manifest = {
         "src": str(src),
         "dst": str(dst),
         "sigma_mode": args.sigma_mode,
+        "max_side": args.max_side,
         "annotation": "yolo_box_center_as_point",
+        "source": "DIIF Log-End Image Dataset, Zenodo 10.5281/zenodo.22894169, CC BY 4.0",
         "license_reminder": "Keep the upstream CC BY 4.0 attribution; do not git-add images.",
         "splits": reports,
     }

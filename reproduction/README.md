@@ -41,16 +41,25 @@ A 用固定高斯 σ=4，B 用 σ=15，边长对齐 16 的倍数，密度图存 
 
 ## 木材端面：YOLO 框 → 点 → 密度图
 
-Roboflow「Wood Log Counting」等检测集下载的是 **YOLOv8 TXT 框**。密度计数用框中心当点，不要重新画框。
+数据源：[DIIF Log-End Image Dataset](https://doi.org/10.5281/zenodo.22894169)（CC BY 4.0）。YOLO 框中心当点，生成高斯密度 CSV。
+
+已转换（Zenodo 自带 146 张图；另 125 张外源图未随 zip 分发，对应 label 已跳过）：
+
+| split | images | points | missing_labels | mean count |
+| ----- | -----: | -----: | -------------: | ---------: |
+| train |    130 |    417 |              0 |        3.2 |
+| val   |     12 |     53 |              0 |        4.4 |
+| test  |      4 |      8 |              0 |        2.0 |
+
+本机若已解压到 `E:\bishe_light_data\wood\annotated_dataset`：
 
 ```bash
-# 依赖与 prepare_shanghaitech.py 相同：numpy scipy pandas pillow
-python scripts/yolo_boxes_to_density.py ^
+python scripts/prepare_diif_logend.py ^
   --src E:\bishe_light_data\wood\annotated_dataset ^
   --dst E:\bishe_light_data\wood\ProcessedData\wood_log_counting
 ```
 
-默认 `--sigma-mode box`：每个点的高斯 σ = 0.15 × 框的短边（像素），跟原木直径走。若要对齐 ShanghaiTech B，加 `--sigma-mode fixed --sigma 15`。
+未解压时可省略 `--src`，脚本会从 Zenodo 下载 zip（md5 `d4cc4bba8f5c61d07677bd6b34c6999d`）。默认 `--max-side 1024`（原图最大约 4032，不缩会得到数 GB 的密度 CSV）。
 
 输出与人群数据同一套目录，**不要提交 Git**：
 
@@ -61,7 +70,7 @@ ProcessedData/wood_log_counting/
   manifest.json
 ```
 
-`den/*.csv` 供 MobileCount 读取；`points/*.json` 保留中心点，方便核对。论文需保留 CC BY 4.0 署名。
+训练时把 `config.py` 的 `DATASET` 改成 `'WOOD'`（验证走官方 `val`，不占用 `test`）。论文需保留 CC BY 4.0 署名。
 
 ## 环境与训练（AutoDL：PyTorch 2.0.1 + CUDA 11.8）
 

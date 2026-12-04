@@ -38,7 +38,10 @@ if __name__ == '__main__':
         from datasets.WE.setting import cfg_data 
     elif data_mode == 'GCC':
         from datasets.GCC.loading_data import loading_data
-        from datasets.GCC.setting import cfg_data 
+        from datasets.GCC.setting import cfg_data
+    elif data_mode == 'WOOD':
+        from datasets.WOOD.loading_data import loading_data
+        from datasets.WOOD.setting import cfg_data 
 
     #------------Prepare Trainer------------
     net = cfg.NET

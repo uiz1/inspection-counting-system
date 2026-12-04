@@ -1,0 +1,33 @@
+{
+  "dataset": "DIIF Log-End Image Dataset",
+  "doi": "10.5281/zenodo.22894169",
+  "license": "CC BY 4.0",
+  "citation": "Adopticum, Bomark, P., & Holmlund, J. (2026). DIIF - Log-End Image Dataset and Reproducibility Code (1.0.0). Zenodo. https://doi.org/10.5281/zenodo.22894169",
+  "conversion": {
+    "script": "reproduction/scripts/yolo_boxes_to_density.py",
+    "annotation": "yolo_box_center_as_point",
+    "sigma_mode": "box",
+    "sigma_ratio": 0.15,
+    "max_side": 1024,
+    "layout": "images/{train,val,test} + labels/{train,val,test}",
+    "note": "Zenodo zip bundles 146 images. 125 extra YOLO labels refer to TimberSeg / Scots pine images that are not redistributed; those labels were skipped because the matching image is absent."
+  },
+  "bundled_images": {
+    "train": {"images": 130, "points": 417, "missing_labels": 0, "mean_count": 3.207692307692308},
+    "val": {"images": 12, "points": 53, "missing_labels": 0, "mean_count": 4.416666666666667},
+    "test": {"images": 4, "points": 8, "missing_labels": 0, "mean_count": 2.0},
+    "total_images": 146,
+    "total_points": 478
+  },
+  "label_files_in_zip": {
+    "train": 226,
+    "val": 22,
+    "test": 23,
+    "total": 271
+  },
+  "train_mean_std": {
+    "mean": [0.5148442108362957, 0.5241640432233041, 0.5380424271507886],
+    "std": [0.1556352150902271, 0.1510686117473334, 0.21512910370915372]
+  },
+  "output": "ProcessedData/wood_log_counting (gitignored; do not commit images or density CSVs)"
+}
