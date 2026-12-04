@@ -51,7 +51,17 @@ A 用固定高斯 σ=4，B 用 σ=15，边长对齐 16 的倍数，密度图存 
 | val   |     12 |     53 |              0 |        4.4 |
 | test  |      4 |      8 |              0 |        2.0 |
 
-本机若已解压到 `E:\bishe_light_data\wood\annotated_dataset`：
+本机若已解压到 `E:\bishe_light_data\wood\annotated_dataset`，双击或运行：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File reproduction\scripts\install_wood_processed.ps1
+```
+
+会把转换结果写到：
+
+`E:\bishe_light_data\wood\ProcessedData\wood_log_counting`
+
+等价命令：
 
 ```bash
 python scripts/prepare_diif_logend.py ^
