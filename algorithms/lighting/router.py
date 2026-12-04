@@ -7,13 +7,14 @@ from typing import Literal
 
 from .features import LightingFeatureVector
 
-RouteClass = Literal["normal", "low", "high"]
+RouteClass = Literal["normal", "low", "high", "mixed"]
 BranchName = Literal["identity", "zero_dce_pp", "specular_clahe"]
 
 BRANCH_MAP: dict[RouteClass, BranchName] = {
     "normal": "identity",
     "low": "zero_dce_pp",
     "high": "specular_clahe",
+    "mixed": "identity",
 }
 
 
@@ -40,28 +41,35 @@ def decide_route(
     thresholds: RouteThresholds | None = None,
 ) -> RouteDecision:
     th = thresholds or RouteThresholds()
+    high_hit = features.r_sat >= th.high_r_sat or features.a_glare >= th.high_a_glare
+    low_hit = features.l_mean <= th.low_l_mean or features.r_dark >= th.low_r_dark
 
-    # 高光优先：强反光对密度回归破坏更大
-    if features.r_sat >= th.high_r_sat or features.a_glare >= th.high_a_glare:
+    if high_hit and low_hit:
+        return RouteDecision(
+            route_class="mixed",
+            branch=BRANCH_MAP["mixed"],
+            reason="暗角与局部高光并存 → mixed（主路径默认直通，分块融合作消融）",
+        )
+
+    if high_hit:
         return RouteDecision(
             route_class="high",
             branch=BRANCH_MAP["high"],
             reason="高光饱和像素或眩光连通域超阈值 → 高光抑制+CLAHE",
         )
 
-    if features.l_mean <= th.low_l_mean or features.r_dark >= th.low_r_dark:
+    if low_hit:
         return RouteDecision(
             route_class="low",
             branch=BRANCH_MAP["low"],
             reason="全局偏暗或暗部占比过高 → Zero-DCE++ 暗光增强",
         )
 
-    # 高对比混合场景：暂按 normal 直通，后续可做分块路由消融
     if features.l_std >= th.mixed_l_std:
         return RouteDecision(
-            route_class="normal",
-            branch=BRANCH_MAP["normal"],
-            reason="亮度方差偏高但未触发高低阈值 → 直通（混合场景消融入口）",
+            route_class="mixed",
+            branch=BRANCH_MAP["mixed"],
+            reason="亮度方差偏高 → mixed（主路径默认直通，分块融合作消融）",
         )
 
     return RouteDecision(

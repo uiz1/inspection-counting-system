@@ -70,7 +70,15 @@ ProcessedData/wood_log_counting/
   manifest.json
 ```
 
-训练时把 `config.py` 的 `DATASET` 改成 `'WOOD'`（验证走官方 `val`，不占用 `test`）。论文需保留 CC BY 4.0 署名。
+训练（GPU，验证走官方 `val`，不占用 `test`）：
+
+```bash
+export MOBILECOUNT_DATASET=WOOD
+python train.py
+python eval_split.py --data ../ProcessedData/wood_log_counting/test --model <best.pth>
+```
+
+论文需保留 CC BY 4.0 署名。
 
 ## 环境与训练（AutoDL：PyTorch 2.0.1 + CUDA 11.8）
 
