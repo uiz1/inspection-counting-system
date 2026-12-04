@@ -46,8 +46,8 @@ Roboflow「Wood Log Counting」等检测集下载的是 **YOLOv8 TXT 框**。密
 ```bash
 # 依赖与 prepare_shanghaitech.py 相同：numpy scipy pandas pillow
 python scripts/yolo_boxes_to_density.py ^
-  --src E:\bishe_light_data\wood-log-counting ^
-  --dst E:\bishe_light_data\ProcessedData\wood_log_counting
+  --src E:\bishe_light_data\wood\annotated_dataset ^
+  --dst E:\bishe_light_data\wood\ProcessedData\wood_log_counting
 ```
 
 默认 `--sigma-mode box`：每个点的高斯 σ = 0.15 × 框的短边（像素），跟原木直径走。若要对齐 ShanghaiTech B，加 `--sigma-mode fixed --sigma 15`。

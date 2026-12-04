@@ -5,23 +5,26 @@ Each box becomes one point at the box center. A Gaussian density map is written
 as CSV (same layout as scripts/prepare_shanghaitech.py). Images are resized so
 H and W are multiples of 16.
 
-Expected --src layouts (either works):
+Expected --src layouts (any one works):
 
-  src/train/images/*.jpg  +  src/train/labels/*.txt
-  src/valid/...           +  src/test/...
-  src/data.yaml
+  DIIF / Zenodo:
+    src/images/{train,val,test}/*.jpg
+    src/labels/{train,val,test}/*.txt
 
-or a flat Roboflow export:
+  Roboflow YOLOv8:
+    src/train/images/*.jpg  +  src/train/labels/*.txt
+    src/valid/...           +  src/test/...
 
-  src/train/*.jpg  +  src/train/*.txt
+  Flat split folders:
+    src/train/*.jpg  +  src/train/*.txt
 
 YOLO line:  class  cx  cy  w  h   (all normalized to 0-1)
 
 Example (Windows):
 
   python scripts/yolo_boxes_to_density.py ^
-    --src E:\\bishe_light_data\\wood-log-counting ^
-    --dst E:\\bishe_light_data\\ProcessedData\\wood_log_counting
+    --src E:\\bishe_light_data\\wood\\annotated_dataset ^
+    --dst E:\\bishe_light_data\\wood\\ProcessedData\\wood_log_counting
 
 Default sigma is 0.15 * min(box_w, box_h) in pixels (clamped 2..40), which
 follows log diameter. Use --sigma 15 for a fixed kernel like ShanghaiTech B.
@@ -68,14 +71,33 @@ def find_label(label_dir: Path, stem: str) -> Path | None:
     return candidate if candidate.is_file() else None
 
 
-def iter_split_pairs(split_dir: Path) -> list[tuple[Path, Path | None]]:
-    img_dir = split_dir / "images"
-    label_dir = split_dir / "labels"
-    if img_dir.is_dir():
-        images = sorted(p for p in img_dir.iterdir() if p.suffix.lower() in IMAGE_EXTS)
-        return [(img, find_label(label_dir, img.stem) if label_dir.is_dir() else None) for img in images]
-    images = sorted(p for p in split_dir.iterdir() if p.suffix.lower() in IMAGE_EXTS)
-    return [(img, find_label(split_dir, img.stem)) for img in images]
+def iter_split_pairs(img_dir: Path, label_dir: Path) -> list[tuple[Path, Path | None]]:
+    images = sorted(p for p in img_dir.iterdir() if p.is_file() and p.suffix.lower() in IMAGE_EXTS)
+    return [(img, find_label(label_dir, img.stem)) for img in images]
+
+
+def discover_splits(src: Path) -> list[tuple[str, Path, Path]]:
+    """Return (output_split_name, image_dir, label_dir)."""
+    splits: list[tuple[str, Path, Path]] = []
+    images_root = src / "images"
+    labels_root = src / "labels"
+    if images_root.is_dir():
+        for name in ("train", "val", "valid", "test"):
+            img_dir = images_root / name
+            if not img_dir.is_dir():
+                continue
+            label_dir = labels_root / name
+            splits.append((SPLIT_ALIASES[name], img_dir, label_dir))
+        if splits:
+            return splits
+    for name in ("train", "valid", "val", "test"):
+        split_dir = src / name
+        if not split_dir.is_dir():
+            continue
+        img_dir = split_dir / "images" if (split_dir / "images").is_dir() else split_dir
+        label_dir = split_dir / "labels" if (split_dir / "labels").is_dir() else split_dir
+        splits.append((SPLIT_ALIASES[name], img_dir, label_dir))
+    return splits
 
 
 def density_from_boxes(
@@ -110,7 +132,8 @@ def density_from_boxes(
 
 
 def process_split(
-    split_dir: Path,
+    img_dir: Path,
+    label_dir: Path,
     dst_split: Path,
     *,
     sigma_mode: str,
@@ -129,7 +152,7 @@ def process_split(
     n_img = 0
     n_pts = 0
     missing_labels = 0
-    for img_path, label_path in iter_split_pairs(split_dir):
+    for img_path, label_path in iter_split_pairs(img_dir, label_dir):
         img = Image.open(img_path)
         if img.mode != "RGB":
             img = img.convert("RGB")
@@ -180,7 +203,7 @@ def process_split(
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="YOLO boxes -> MobileCount density CSV")
-    parser.add_argument("--src", type=Path, required=True, help="Roboflow unzip folder")
+    parser.add_argument("--src", type=Path, required=True, help="YOLO dataset root (DIIF annotated_dataset or Roboflow unzip)")
     parser.add_argument("--dst", type=Path, required=True, help="Output ProcessedData folder")
     parser.add_argument(
         "--sigma-mode",
@@ -199,27 +222,25 @@ def main() -> None:
     if not src.is_dir():
         raise SystemExit(f"src not found: {src}")
 
-    found = False
+    splits = discover_splits(src)
+    if not splits:
+        raise SystemExit(
+            f"no train/val/test folders under {src}. "
+            "For DIIF, --src should be the annotated_dataset folder "
+            "that contains images/ and labels/."
+        )
+
     reports = {}
-    for name in ("train", "valid", "val", "test"):
-        split_dir = src / name
-        if not split_dir.is_dir():
-            continue
-        found = True
-        out_name = SPLIT_ALIASES[name]
+    for out_name, img_dir, label_dir in splits:
         reports[out_name] = process_split(
-            split_dir,
+            img_dir,
+            label_dir,
             dst / out_name,
             sigma_mode=args.sigma_mode,
             fixed_sigma=args.sigma,
             sigma_ratio=args.sigma_ratio,
             sigma_min=args.sigma_min,
             sigma_max=args.sigma_max,
-        )
-    if not found:
-        raise SystemExit(
-            f"no train/valid/test folders under {src}. "
-            "Unzip the Roboflow YOLOv8 export first."
         )
 
     manifest = {
