@@ -1,0 +1,40 @@
+{
+  "task": "MobileCount fine-tune on DIIF log-end (WOOD)",
+  "when": "2026-12-05T15:50:46+08:00 .. 2026-12-05T15:56:39+08:00",
+  "hardware": "NVIDIA GeForce RTX 4060 Ti 16GB",
+  "init": "SHHB all_ep_444_mae_9.5_mse_17.0.pth (CrowdCounter state_dict)",
+  "hparams": {
+    "net": "MobileCount",
+    "lr": 1e-5,
+    "lr_decay": 0.995,
+    "max_epoch": 80,
+    "batch_size": 4,
+    "train_size_hw": [576, 768],
+    "log_para": 2550.0,
+    "loss": "pixel MSE on density map",
+    "seed": 3035
+  },
+  "data": {
+    "source": "DIIF Log-End Image Dataset, Zenodo 10.5281/zenodo.22894169, CC BY 4.0",
+    "processed": "ProcessedData/wood_log_counting (max_side=1024, box-sigma 0.15)",
+    "train": {"images": 130, "points": 417, "mean_count": 3.21},
+    "val": {"images": 12, "points": 53, "mean_count": 4.42},
+    "test": {"images": 4, "points": 8, "mean_count": 2.0}
+  },
+  "selection": "lowest val MAE; test held out",
+  "best_checkpoint": {
+    "file": "all_ep_68_mae_2.3_mse_3.1.pth",
+    "epoch": 68,
+    "val_mae": 2.269,
+    "val_mse": 3.106
+  },
+  "eval_split": {
+    "val": {"n": 12, "mae": 2.269, "mse": 3.1056},
+    "test": {"n": 4, "mae": 5.3851, "mse": 8.2642, "note": "n=4; IMG_7158 pred=20.01 gt=3.99 dominates"}
+  },
+  "caveats": [
+    "val n=12 and test n=4 are too small for a stable MAE; report val as model-selection metric.",
+    "Transfer from ShanghaiTech Part B still over-counts sparse 1-log frames.",
+    "Weights are not committed (*.pth gitignored)."
+  ]
+}

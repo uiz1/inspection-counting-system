@@ -9,7 +9,7 @@ cfg = __C
 
 #------------------------------TRAIN------------------------
 __C.SEED = 3035 # random seed,  for reporduction
-__C.DATASET = 'SHHA' # dataset selection: SHHA, SHHB, UCF50, QNRF, WE
+__C.DATASET = os.environ.get('MOBILECOUNT_DATASET', 'SHHA')  # SHHA, SHHB, WOOD, UCF50, QNRF, WE
 
 if __C.DATASET == 'UCF50':# only for UCF50
 	from datasets.UCF50.setting import cfg_data
@@ -22,17 +22,20 @@ if __C.DATASET == 'GCC':# only for GCC
 
 __C.NET = 'MobileCount' # net selection: MobileCount, MobileCountx1_25, MobileCountx2
 
-__C.PRE_GCC = False # use the pretrained model on GCC dataset
-__C.PRE_GCC_MODEL = './exp/04-06_16-19_GCC_CSRNet_0.0001_rd/all_ep_130_mae_34.9_mse_71.9.pth' # path to model
+__C.PRE_GCC_MODEL = os.environ.get(
+    "MOBILECOUNT_PRETRAIN",
+    "./exp/04-06_16-19_GCC_CSRNet_0.0001_rd/all_ep_130_mae_34.9_mse_71.9.pth",
+)
+__C.PRE_GCC = bool(os.environ.get("MOBILECOUNT_PRETRAIN", "").strip())
 
 __C.GPU_ID = [0] # sigle gpu: [0], [1] ...; multi gpus: [0,1]
 
 # learning rate settings
-__C.LR = 1e-4 # learning rate
+__C.LR = float(os.environ.get("MOBILECOUNT_LR", "1e-4"))  # learning rate
 __C.LR_DECAY = 0.995 # decay rate
 __C.LR_DECAY_START = -1 # when training epoch is more than it, the learning rate will be begin to decay
 __C.NUM_EPOCH_LR_DECAY = 1 # decay frequency
-__C.MAX_EPOCH = 500
+__C.MAX_EPOCH = int(os.environ.get("MAX_EPOCH", os.environ.get("MOBILECOUNT_MAX_EPOCH", 500)))
 
 # print 
 __C.PRINT_FREQ = 10
