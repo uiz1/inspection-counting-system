@@ -80,13 +80,25 @@ ProcessedData/wood_log_counting/
   manifest.json
 ```
 
-训练（GPU，验证走官方 `val`，不占用 `test`）：
+训练（GPU，验证走官方 `val`，不占用 `test`）。木材集很小，**不要从零训 500 epoch**，从 SHHB 权重微调：
 
 ```bash
 export MOBILECOUNT_DATASET=WOOD
+export MOBILECOUNT_PRETRAIN=/path/to/all_ep_444_mae_9.5_mse_17.0.pth
+export MOBILECOUNT_LR=1e-5
+export MOBILECOUNT_MAX_EPOCH=80
 python train.py
 python eval_split.py --data ../ProcessedData/wood_log_counting/test --model <best.pth>
 ```
+
+已跑通（RTX 4060 Ti，2026-12-05 北京时间 15:50–15:56）：SHHB epoch 444 初始化，80 epoch，val 最好为 epoch 68。
+
+| split | n | MAE | MSE | 说明 |
+| ----- | -: | --: | --: | --- |
+| val | 12 | **2.27** | 3.11 | 选模 |
+| test | 4 | 5.39 | 8.26 | n=4，`IMG_7158` 单张误差 16 拉高 |
+
+明细见 `results/wood_finetune.json`。权重不入库。
 
 论文需保留 CC BY 4.0 署名。
 
